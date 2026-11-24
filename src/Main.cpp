@@ -14,10 +14,11 @@ using namespace std;
 //
 // Uso:
 //   Main.exe                                   -> MENU interactivo (lista los .lp)
-//   Main.exe archivo.lp                        -> solo analisis sintactico
+//   Main.exe archivo.lp                        -> analisis sintactico + AST + .dot
 //   Main.exe archivo.lp --tokens               -> imprime lista de tokens
-//   Main.exe archivo.lp --ast                  -> imprime AST por consola
-//   Main.exe archivo.lp --dot [salida.dot]     -> genera AST en Graphviz
+//   Main.exe archivo.lp --no-ast               -> omite impresion del AST
+//   Main.exe archivo.lp --no-dot               -> omite generacion del .dot
+//   Main.exe archivo.lp --dot salida.dot       -> fuerza nombre del .dot
 // Las banderas son combinables. Si se omite el nombre del .dot, se usa
 // el mismo nombre del archivo fuente con extension .dot.
 // =====================================================================
@@ -174,8 +175,8 @@ int main(int argc, char* argv[]) {
 
     string sourcePath = argv[1];
     bool showTokens = hasFlag(argc, argv, "--tokens");
-    bool showAst    = hasFlag(argc, argv, "--ast");
-    bool genDot     = hasFlag(argc, argv, "--dot");
+    bool showAst    = !hasFlag(argc, argv, "--no-ast");
+    bool genDot     = !hasFlag(argc, argv, "--no-dot");
     string customDot = dotOutputPath(argc, argv);
 
     return runAnalysis(sourcePath, showTokens, showAst, genDot, customDot);

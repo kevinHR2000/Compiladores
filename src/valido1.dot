@@ -1,0 +1,35 @@
+digraph AST {
+  node [shape=box, fontname="Consolas"];
+  rankdir=TB;
+  n0 [label="PROGRAMA"];
+  n1 [label="PRINCIPAL"];
+  n2 [label="BLOQUE"];
+  n3 [label="LISTA_VARIABLES"];
+  n4 [label="DECLARACION"];
+  n5 [label="TIPO\nint"];
+  n4 -> n5;
+  n6 [label="id\nedad"];
+  n4 -> n6;
+  n3 -> n4;
+  n7 [label="DECLARACION"];
+  n8 [label="TIPO\nfloat"];
+  n7 -> n8;
+  n9 [label="id\npromedio"];
+  n7 -> n9;
+  n3 -> n7;
+  n2 -> n3;
+  n10 [label="ASIGNACION\n="];
+  n11 [label="id\nedad"];
+  n10 -> n11;
+  n12 [label="num_int\n20"];
+  n10 -> n12;
+  n2 -> n10;
+  n13 [label="ASIGNACION\n="];
+  n14 [label="id\npromedio"];
+  n13 -> n14;
+  n15 [label="num_dec\n15.5"];
+  n13 -> n15;
+  n2 -> n13;
+  n1 -> n2;
+  n0 -> n1;
+}

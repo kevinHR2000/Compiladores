@@ -66,7 +66,14 @@
       "PowerShell(Set-Location \"D:\\\\01_Universidad\\\\2026_II\\\\Compiladores\\\\version2\\\\Compiladores-main\\\\Compiladores-main\"; \"--- E1 regresion ---\"; foreach \\($t in @\\(\"valido1.lp\",\"valido2.lp\",\"invalido1.lp\",\"invalido2.lp\",\"invalido3.lp\"\\)\\) { \"===== $t =====\"; & .\\\\src\\\\Main.exe \"src/$t\"; \"exit=$LASTEXITCODE\"; \"\" })",
       "PowerShell(Set-Location \"D:\\\\01_Universidad\\\\2026_II\\\\Compiladores\\\\version2\\\\Compiladores-main\\\\Compiladores-main\"; \"--- --dot flag ---\"; & .\\\\src\\\\Main.exe tests/valido_e2_completo.lp --dot 2>&1 | Select-Object -First 15; \"---dot file size---\"; if \\(Test-Path tests/valido_e2_completo.dot\\) { \\(Get-Item tests/valido_e2_completo.dot\\).Length; \"---first lines of dot---\"; Get-Content tests/valido_e2_completo.dot -TotalCount 12 })",
       "PowerShell(Set-Location \"D:\\\\01_Universidad\\\\2026_II\\\\Compiladores\\\\version2\\\\Compiladores-main\\\\Compiladores-main\"; \"--- --dot for funciones ---\"; & .\\\\src\\\\Main.exe tests/valido_e2_funciones.lp --dot 2>&1 | Select-Object -First 5; if \\(Test-Path tests/valido_e2_funciones.dot\\) { \\(Get-Item tests/valido_e2_funciones.dot\\).Length; \"---expresiones---\"; & .\\\\src\\\\Main.exe tests/valido_e2_expresiones.lp --dot 2>&1 | Select-Object -First 5; \\(Get-Item tests/valido_e2_expresiones.dot\\).Length })",
-      "Bash(./src/Main.exe tests/valido_e2_funciones.lp --dot)"
+      "Bash(./src/Main.exe tests/valido_e2_funciones.lp --dot)",
+      "Bash(g++ *)",
+      "Bash(echo \"EXIT=$?\")",
+      "PowerShell(g++ *)",
+      "Bash(./src/Main.exe tests/invalido_e2_if.lp --no-dot)",
+      "Bash(./src/Main.exe tests/invalido_e2_return.lp --no-dot)",
+      "Bash(./src/Main.exe tests/invalido_e2_if.lp --no-dot --no-ast)",
+      "Bash(./src/Main.exe tests/invalido_e2_return.lp --no-dot --no-ast)"
     ]
   }
 }
