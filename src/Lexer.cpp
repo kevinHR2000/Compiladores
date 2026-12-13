@@ -84,6 +84,11 @@ const SymbolTable& Lexer::getSymbolTable() const {
     return symbols;
 }
 
+// [Fase 3 - Semantico] acceso mutable usado por SemanticAnalyzer.
+SymbolTable& Lexer::getSymbolTableMut() {
+    return symbols;
+}
+
 Token Lexer::getNextToken() {
     while (peek() != '\0') {
         char c = peek();

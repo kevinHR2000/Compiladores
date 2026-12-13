@@ -1,0 +1,23 @@
+digraph AST {
+  node [shape=box, fontname="Consolas"];
+  rankdir=TB;
+  n0 [label="PROGRAMA"];
+  n1 [label="PRINCIPAL"];
+  n2 [label="BLOQUE"];
+  n3 [label="LISTA_VARIABLES"];
+  n4 [label="DECLARACION"];
+  n5 [label="TIPO\nint"];
+  n4 -> n5;
+  n6 [label="id\nedad"];
+  n4 -> n6;
+  n3 -> n4;
+  n2 -> n3;
+  n7 [label="ASIGNACION\n="];
+  n8 [label="id\nedad"];
+  n7 -> n8;
+  n9 [label="num_int\n20"];
+  n7 -> n9;
+  n2 -> n7;
+  n1 -> n2;
+  n0 -> n1;
+}

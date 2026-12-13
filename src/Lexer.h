@@ -30,6 +30,9 @@ public:
     // El Parser no debe tocar 'source' ni 'cursor': solo pide tokens de a uno.
     Token getNextToken();
     const SymbolTable& getSymbolTable() const;
+    // [Fase 3 - Semantico] acceso mutable para que el analizador semantico
+    // amplie las entradas registradas por el lexer con tipo/ancho/offset.
+    SymbolTable& getSymbolTableMut();
 };
 
 #endif

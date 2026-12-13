@@ -1,5 +1,5 @@
 {
-  "permissions": {   
+  "permissions": {
     "allow": [
       "Bash(g++ -g src/Main.cpp src/Lexer.cpp src/SymbolTable.cpp -o src/Main.exe)",
       "Bash(echo \"EXIT: $?\")",
@@ -73,7 +73,13 @@
       "Bash(./src/Main.exe tests/invalido_e2_if.lp --no-dot)",
       "Bash(./src/Main.exe tests/invalido_e2_return.lp --no-dot)",
       "Bash(./src/Main.exe tests/invalido_e2_if.lp --no-dot --no-ast)",
-      "Bash(./src/Main.exe tests/invalido_e2_return.lp --no-dot --no-ast)"
+      "Bash(./src/Main.exe tests/invalido_e2_return.lp --no-dot --no-ast)",
+      "Bash(g++ -std=c++17 src/Main.cpp src/Lexer.cpp src/SymbolTable.cpp src/Parser.cpp src/AST.cpp src/SemanticAnalyzer.cpp -o src/Main.exe)",
+      "Bash(rm -f compile_errors.log)",
+      "Bash(echo \"---EXIT: $?---\")",
+      "Bash(rm -f compile_out.log)",
+      "Bash(python -c \"import docx; print\\('python-docx OK', docx.__version__\\)\")",
+      "Bash(python docs/generar_informe.py)"
     ]
   }
 }

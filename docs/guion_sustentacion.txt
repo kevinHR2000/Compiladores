@@ -1,0 +1,414 @@
+=====================================================================
+GUION LITERAL - SUSTENTACION ENTREGABLE 2
+Grupo 6 - Compilador LP
+=====================================================================
+
+Convenciones:
+  - Texto plano = lo que se dice en voz alta.
+  - (entre parentesis) = accion en pantalla / stage direction.
+  - Ensayen leyendolo en voz alta una vez para apropiarse del tono.
+
+Reparto:
+  - Integrante A: Parte 1 (Gramatica) + Parte 2 (Flujo)
+  - Integrante B: Parte 3 (AST) + Parte 4 (Pruebas)
+
+Duracion estimada total: 15-20 min.
+
+
+=====================================================================
+APERTURA - AMBOS (1 min)
+=====================================================================
+
+(De pie, pantalla con VS Code abierto en Parser.cpp.)
+
+INTEGRANTE A:
+  "Buenos dias profesora. Somos el Grupo 6. Vamos a presentar nuestro
+   Analizador Sintactico para el lenguaje LP, que corresponde al
+   Entregable 2. El proyecto esta implementado en C++17 y sigue la
+   gramatica LL(1) que nos entrego usted en el PDF del curso."
+
+INTEGRANTE B:
+  "El codigo esta publicado en GitHub, en el repositorio
+   kevinHR2000/Compiladores, con los commits de ambos entregables.
+   La presentacion de hoy tiene cuatro partes: primero mi companero
+   va a explicar la gramatica completa y el flujo del programa;
+   despues yo voy a mostrar el AST y las pruebas, tanto validas como
+   invalidas. Vamos a ir alternando entre el codigo y la terminal en
+   vivo."
+
+INTEGRANTE A:
+  "Empezamos entonces con la gramatica."
+
+
+=====================================================================
+PARTE 1 - GRAMATICA COMPLETA (Integrante A, ~4 min)
+=====================================================================
+
+(Abrir en pantalla dividida: izquierda docs/Gramatica_LP_LL1.pdf,
+ derecha src/Parser.cpp)
+
+INTEGRANTE A:
+  "Lo primero que quiero mostrar es que cada produccion de la gramatica
+   del PDF tiene su funcion correspondiente en nuestro parser. No hay
+   reglas que hayamos saltado: el mapeo es uno a uno.
+
+   La estrategia que usamos se llama DESCENSO RECURSIVO. Para cada no
+   terminal de la gramatica, hay un metodo parse en la clase Parser.
+   Si la gramatica dice PROGRAMA -> LISTA_FUNCIONES PRINCIPAL, nosotros
+   tenemos la funcion parsePrograma que primero reconoce las funciones
+   y despues el bloque principal."
+
+(Mostrar Parser.cpp linea 118.)
+
+  "Vamos a ver tres puntos que consideramos destacables.
+
+   PRIMERO: la cascada de precedencia en las expresiones."
+
+(Scroll hasta linea 507.)
+
+  "La gramatica nos obliga a respetar que el * tenga mayor precedencia
+   que el +, y que el + tenga mayor precedencia que el &&. Para
+   lograr eso implementamos cinco niveles encadenados:
+     - parseExpresionO para ||,
+     - que llama a parseExpresionY para &&,
+     - que llama a parseExpresionRelacional para los comparadores,
+     - que llama a parseExpresionAditiva para suma y resta,
+     - que llama a parseExpresionMultiplicativa para multiplicacion
+       y modulo,
+     - y al final parseFactor que maneja signos unarios, el !, y
+       los parentesis.
+   Cada nivel solo puede delegar hacia uno de mayor precedencia, y
+   asi el arbol queda bien formado.
+
+   SEGUNDO: una decision de diseno sobre la asociatividad. La gramatica
+   del PDF esta escrita con recursion a la derecha, por ejemplo
+   EXPRESION_ADITIVA2. Si nosotros copiabamos literal esa recursion,
+   'a - b - c' iba a quedar agrupado como 'a - (b - c)', que
+   matematicamente da otro resultado. Entonces en el parser usamos un
+   bucle while en lugar de recursion, para que quede '(a - b) - c',
+   que es la asociatividad izquierda estandar."
+
+(Senalar el while en la linea 560.)
+
+  "TERCERO Y MAS INTERESANTE: usamos dos tokens de lookahead."
+
+(Ir a linea 19 del constructor.)
+
+  "En la mayoria de parsers alcanza con mirar un solo token, pero la
+   gramatica de LP tiene un caso ambiguo: cuando vemos 'void', no
+   sabemos si estamos entrando al bloque principal 'void main()' o
+   a una declaracion de funcion 'void algo()'. Entonces en el
+   constructor cargamos DOS TOKENS AL MISMO TIEMPO, currentToken y
+   nextToken, y en parsePrograma (linea 122) preguntamos: si el
+   token actual es 'void' Y el siguiente es 'main', entonces es el
+   PRINCIPAL; cualquier otra cosa, es una funcion. Esa decision nos
+   permitio seguir siendo un parser LL simple sin tener que hacer
+   backtracking."
+
+(Pausa breve.)
+
+  "Con eso cubrimos la gramatica. Ahora les voy a mostrar como se ve
+   todo esto en una ejecucion completa."
+
+
+=====================================================================
+PARTE 2 - FLUJO DEL PROGRAMA (Integrante A, ~3 min)
+=====================================================================
+
+(Pasar a la terminal.)
+
+INTEGRANTE A:
+  "Voy a correr el compilador con el ejemplo mas completo que tenemos
+   y con la bandera --tokens, para que vean las seis fases del
+   compilador en una sola corrida."
+
+(Escribir y ejecutar:)
+
+    ./src/Main.exe tests/valido_e2_completo.lp --tokens
+
+(Mientras aparece la salida, ir senalando de arriba hacia abajo.)
+
+  "FASE UNO: el LEXER carga el archivo .lp completo en memoria, con
+   la funcion loadFile.
+
+   FASE DOS: aqui vemos la LISTA DE TOKENS. Cada token tiene tipo,
+   lexema, linea, columna y la representacion formal entre corchetes
+   angulares, como lo pide el enunciado del lexer.
+
+   FASE TRES: ANALISIS SINTACTICO. El parser llama a getNextToken del
+   lexer uno por uno, bajo demanda. Esto es importante que lo resalte:
+   el parser NO TOCA EL ARCHIVO NI EL BUFFER, solo le pide tokens al
+   lexer. Estan completamente desacoplados.
+
+   FASE CUATRO: el AST IMPRESO EN CONSOLA con sangria por nivel. Ya
+   mi companera va a explicarlo en detalle, pero fijense como se ven
+   las estructuras anidadas: el IF tiene adentro la condicion &&, y
+   el && tiene adentro los dos comparadores.
+
+   FASE CINCO:"
+
+(Senalar el mensaje "[AST] Grafo Graphviz generado".)
+
+  "se genera automaticamente el archivo .dot al lado del .lp, con el
+   mismo nombre. Esto es para visualizar el arbol graficamente con
+   Graphviz.
+
+   FASE SEIS: la TABLA DE SIMBOLOS del lexer y el veredicto final:
+   ACEPTADO o RECHAZADO con N errores. En este caso, cero errores.
+   Tambien devolvemos codigo de salida cero o uno, por si se quisiera
+   integrar con un script.
+
+   Entonces, en resumen, el flujo es: archivo .lp, lexer, tokens,
+   parser, AST, consola y Graphviz. Todo en una sola invocacion."
+
+(Mirar a la companera.)
+
+  "Le paso la palabra a mi companera para que explique el AST, que es
+   el corazon del Entregable 2."
+
+
+=====================================================================
+PARTE 3 - AST (Integrante B, ~4 min)
+=====================================================================
+
+(Abrir AST.h en pantalla.)
+
+INTEGRANTE B:
+  "Gracias. El AST, o Arbol Sintactico Abstracto, es la estructura que
+   resume el programa en forma de arbol: cada operacion, cada bloque,
+   cada expresion, queda como un nodo con sus hijos.
+
+   Nosotros tomamos una DECISION DE DISENO IMPORTANTE aca. Lo
+   tradicional es hacer una jerarquia de clases con herencia virtual:
+   una clase NodoIf, una clase NodoWhile, una clase NodoBinario, y asi
+   veinte clases. Nosotros preferimos lo contrario: UN SOLO STRUCT
+   llamado Node"
+
+(Senalar linea 44.)
+
+  "que tiene cuatro campos: un kind que es el tipo del nodo, una
+   etiqueta legible, un valor opcional para el lexema, y una lista
+   de hijos.
+
+   La ventaja es que RECORRER EL ARBOL E IMPRIMIRLO SE VUELVE TRIVIAL:
+   una sola funcion recursiva vale para todos los tipos de nodo. Y si
+   en el futuro se agrega un analisis semantico, solo hay que
+   diferenciar por el campo kind."
+
+(Senalar el enum en la linea 17.)
+
+  "Tenemos 24 tipos de nodo, que cubren toda la gramatica: PROGRAMA,
+   FUNCION_DECL, BLOQUE, ASIGNACION, IF, WHILE, BINOP para los
+   operadores binarios, UNARY para los unarios, etcetera.
+
+   El AST se puede ver de dos maneras, y las dos se generan
+   AUTOMATICAMENTE cada vez que se compila un .lp."
+
+(Volver a la terminal con el output que ya corrio antes todavia
+ visible, o re-ejecutar sin --tokens.)
+
+  "PRIMERA FORMA: EN CONSOLA CON SANGRIA. Fijense en este fragmento
+   del if (senalar): el nodo IF tiene tres hijos; el primero es la
+   condicion, que es un &&; ese && tiene dos hijos, cada uno es un
+   comparador; despues vienen los dos bloques, el then y el else.
+   Toda la estructura del programa esta explicita.
+
+   SEGUNDA FORMA: GRAPHVIZ."
+
+(Abrir la imagen PNG que generaron antes a partir del .dot.)
+
+  "Este es el mismo arbol pero renderizado como grafo. Esta es la
+   evidencia que normalmente se pide para la sustentacion. Se genera
+   con el comando 'dot -Tpng' sobre el archivo .dot."
+
+(Volver al AST en consola para el punto final.)
+
+  "Un detalle que quiero destacar: EL AST REFLEJA LA PRECEDENCIA DE
+   OPERADORES DE FORMA VISUAL."
+
+(Abrir tests/valido_e2_expresiones.lp o referirse a el.)
+
+  "Tenemos un ejemplo con la expresion 'a = 2 + 3 * 4'. Si ven el
+   arbol, el * queda como hijo del +, es decir, mas profundo. Eso
+   significa que al evaluar, primero se resuelve el '3 * 4' y despues
+   se le suma el 2. LA PRECEDENCIA QUEDA CAPTURADA EN LA FORMA DEL
+   ARBOL, sin necesidad de poner parentesis.
+
+   Y para cerrar el punto: este AST ya esta listo para ser la entrada
+   del siguiente paso del compilador, que seria el analisis semantico
+   y despues la generacion de codigo intermedio. No es un arbol
+   decorativo, es la estructura real que un compilador necesita."
+
+
+=====================================================================
+PARTE 4 - PRUEBAS Y MANEJO DE ERRORES (Integrante B, ~4 min)
+=====================================================================
+
+INTEGRANTE B:
+  "Para probar que el analizador funciona, no basta con que acepte lo
+   correcto: tambien tiene que RECHAZAR LO INCORRECTO CON MENSAJES
+   UTILES. Dividimos nuestras pruebas en dos grupos."
+
+
+--- 4a. PRUEBAS VALIDAS ---
+
+  "Tenemos tres archivos validos especificos del Entregable 2, cada
+   uno ejercita una zona distinta de la gramatica.
+
+   PRIMERO, valido_e2_expresiones.lp."
+
+(Abrirlo en pantalla.)
+
+  "Esta disenado para estresar las expresiones: precedencia aritmetica,
+   parentesis, signo unario negativo, el operador de negacion !, el
+   modulo, y los operadores logicos && y || combinados con
+   comparadores.
+
+   SEGUNDO, valido_e2_funciones.lp."
+
+(Abrirlo.)
+
+  "Este ejercita todo lo relacionado con funciones: declaracion con
+   tipo de retorno, parametros con tipo, llamadas usando la palabra
+   reservada 'func', arreglos con la sintaxis int[10], y lectura con
+   scanf.
+
+   TERCERO, valido_e2_completo.lp."
+
+(Abrirlo.)
+
+  "Este es el ejemplo integrador: declaraciones, asignaciones,
+   if/else con condiciones compuestas, while, println y return. Es el
+   que corrimos hace un momento. Los tres pasan sin errores."
+
+
+--- 4b. PRUEBAS INVALIDAS (el punto fuerte) ---
+
+  "Ahora los casos interesantes: los archivos invalidos. Aca es donde
+   se prueba la CALIDAD DEL REPORTE DE ERRORES.
+
+   CASO 1: parentesis sin cerrar."
+
+(Ejecutar:)
+
+    ./src/Main.exe tests/invalido_e2_if.lp --no-dot --no-ast
+
+  "Miren el mensaje: 'Linea 5, Col 15: se esperaba )  pero se
+   encontro {'. El reporte tiene los CUATRO DATOS CLAVE: linea,
+   columna, token esperado, y token encontrado. Esto le permite al
+   usuario ir directo al error en su editor.
+
+   CASO 2, Y ACA ESTA LA PARTE MAS TECNICA DE LA PRESENTACION:
+   return sin expresion."
+
+(Ejecutar:)
+
+    ./src/Main.exe tests/invalido_e2_return.lp --no-dot --no-ast
+
+  "Fijense que detectamos DOS ERRORES EN UNA SOLA CORRIDA. Esto no es
+   casualidad. Un parser mal escrito, al encontrar el primer error,
+   o se cuelga, o se cae, o entra en bucle infinito. El nuestro SE
+   RECUPERA Y SIGUE ANALIZANDO.
+
+   Esto se logra con una tecnica llamada MODO PANICO."
+
+(Abrir Parser.cpp linea 67.)
+
+  "Cuando el parser detecta un error, llama a esta funcion
+   synchronize, que avanza en los tokens hasta encontrar un ; o un }.
+   Esos simbolos son puntos de sincronizacion porque marcan el fin
+   de un comando o de un bloque. Desde ahi el parser puede reanudar
+   y seguir reportando mas errores.
+
+   La utilidad practica es enorme: el estudiante que compila su
+   programa ve TODOS LOS ERRORES DE UNA SOLA VEZ, en lugar de
+   corregir uno, recompilar, ver el siguiente, y asi sucesivamente."
+
+
+--- 4c. CIERRE TECNICO ---
+
+  "Para cerrar la parte tecnica: el programa devuelve codigo de salida
+   cero cuando el programa es aceptado y uno cuando hay errores. Esto
+   permite integrarlo con scripts, con make, o con CI, si se quisiera
+   automatizar pruebas."
+
+
+=====================================================================
+CIERRE CONJUNTO (1 min)
+=====================================================================
+
+INTEGRANTE A:
+  "Entonces, para resumir: implementamos la gramatica completa de LP
+   uno a uno, integramos lexer y parser con flujo claro de seis fases,
+   construimos un AST con doble salida (consola y Graphviz) y
+   agregamos manejo de errores con recuperacion panic-mode para
+   reportar multiples errores."
+
+INTEGRANTE B:
+  "Todo el codigo esta en el repositorio de GitHub con los commits de
+   ambos entregables, y el README tiene una tabla que mapea cada
+   requisito del PDF al lugar exacto donde se implementa. Quedamos
+   atentos a sus preguntas. Muchas gracias."
+
+
+=====================================================================
+TIPS DE ENSAYO
+=====================================================================
+
+- Leanlo en voz alta DOS VECES completo. Van a detectar frases que
+  suenan raras y pueden adaptarlas.
+
+- No lo lean de memoria palabra por palabra el dia. Usen esto como
+  esqueleto, pero hablen natural. Si olvidan un punto, el otro lo
+  retoma.
+
+- Marquen las pausas con una respiracion real. Los nervios aceleran
+  al doble.
+
+- Si la profesora interrumpe con una pregunta: respondanla en el
+  momento y el otro dice "iba a mencionarlo en la siguiente parte,
+  ahora lo retomamos" para no perder el hilo.
+
+
+=====================================================================
+PREGUNTAS TIPICAS Y RESPUESTAS CORTAS
+=====================================================================
+
+P: Por que LL(1) y no LR?
+R: Mas facil de implementar a mano, suficiente para esta gramatica,
+   mejor para ensenar.
+
+P: Como manejan recursion izquierda?
+R: La gramatica ya viene refactorizada sin recursion izquierda (usa
+   EXPRESION_ADITIVA2, etc.).
+
+P: Que pasa si el usuario define una funcion llamada 'main'?
+R: El lookahead de 2 distingue por 'void main' especificamente; si
+   fuera 'int main', lo tratamos como funcion normal.
+
+P: Como evitan leaks de memoria?
+R: El destructor de Node recursivamente borra los hijos (AST.h:53).
+
+P: Que lenguaje intermedio generarian?
+R: No esta en el alcance del Entregable 2, pero el AST ya esta
+   disenado para eso: el campo 'kind' permite diferenciar nodos en
+   un visitante de generacion.
+
+P: Cuantas lineas tiene el parser?
+R: Alrededor de 650 lineas en Parser.cpp. El AST son 70 lineas de
+   header y menos de 100 de implementacion.
+
+
+=====================================================================
+CHECKLIST PRE-SUSTENTACION
+=====================================================================
+
+[ ] git pull + commit + push de cambios pendientes.
+[ ] Pre-generar PNGs desde los .dot (dot -Tpng tests/*.dot).
+[ ] VS Code con fuente >= 16 pt.
+[ ] Terminal con fuente grande y limpia.
+[ ] Ensayar la demo completa al menos una vez.
+[ ] Tener abierto el PDF de la gramatica del curso.
+[ ] Verificar que Main.exe compila y corre antes de entrar al aula.
+
+=====================================================================

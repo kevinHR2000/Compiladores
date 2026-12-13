@@ -45,6 +45,7 @@ struct Node {
     NodeKind kind;
     std::string label;             // etiqueta legible (ej: "ASIGNACION", "+", "IF")
     std::string value;             // lexema asociado si aplica (ej: "edad", "20")
+    int line = 0;                  // [Fase 3 - Semantico] linea del token para reportes
     std::vector<Node*> children;
 
     Node(NodeKind k, const std::string& lbl, const std::string& val = "")

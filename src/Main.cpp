@@ -1,6 +1,7 @@
 #include "Lexer.h"
 #include "Parser.h"
 #include "AST.h"
+#include "SemanticAnalyzer.h"           // [Fase 3 - Semantico]
 #include <iostream>
 #include <string>
 #include <vector>
@@ -8,30 +9,40 @@
 using namespace std;
 
 // =====================================================================
-// Main: punto de entrada del compilador LP (Entregable 2).
+// Main: punto de entrada del compilador LP (Fase 3 - Analizador Semantico).
 // Flujo:
-//   archivo.lp -> Lexer -> tokens -> Parser -> AST -> Graphviz (.dot)
+//   archivo.lp -> Lexer -> Parser -> AST -> SemanticAnalyzer -> Diagnostico
 //
 // Uso:
-//   Main.exe                                   -> MENU interactivo (lista los .lp)
-//   Main.exe archivo.lp                        -> analisis sintactico + AST + .dot
-//   Main.exe archivo.lp --tokens               -> imprime lista de tokens
+//   Main.exe                                   -> MENU interactivo
+//   Main.exe archivo.lp                        -> lexer + parser + semantico
+//   Main.exe archivo.lp --tokens               -> + lista de tokens
 //   Main.exe archivo.lp --no-ast               -> omite impresion del AST
 //   Main.exe archivo.lp --no-dot               -> omite generacion del .dot
+//   Main.exe archivo.lp --no-sem               -> omite analisis semantico
 //   Main.exe archivo.lp --dot salida.dot       -> fuerza nombre del .dot
-// Las banderas son combinables. Si se omite el nombre del .dot, se usa
-// el mismo nombre del archivo fuente con extension .dot.
 // =====================================================================
 
-// Lista de archivos .lp validos que ofrece el menu interactivo.
-// Si agregas o renombras un test, actualiza esta tabla para que aparezca.
+// Lista de archivos .lp que ofrece el menu interactivo.
+// [Fase 3 - Semantico] Se agrega la carpeta tests/semantico/*.lp.
 static const vector<string>& menuFiles() {
     static const vector<string> files = {
-        "tests/valido_e2_completo.lp",
-        "tests/valido_e2_expresiones.lp",
+        // Fase 3 - semantico (validos)
+        "tests/semantico/sem_valido_basico.lp",
+        "tests/semantico/sem_valido_funciones.lp",
+        // Fase 3 - semantico (invalidos: uno por regla)
+        "tests/semantico/sem_invalido_no_declarada.lp",
+        "tests/semantico/sem_invalido_duplicada.lp",
+        "tests/semantico/sem_invalido_tipo_asignacion.lp",
+        "tests/semantico/sem_invalido_aritmetica_bool.lp",
+        "tests/semantico/sem_invalido_cond_if.lp",
+        "tests/semantico/sem_invalido_indice.lp",
+        "tests/semantico/sem_invalido_llamada.lp",
+        "tests/semantico/sem_invalido_return.lp",
+        // Validos arrastrados del parser para evidencia extremo-a-extremo
+        "src/valido_e2_completo.lp",
         "tests/valido_e2_funciones.lp",
-        "src/valido1.lp",
-        "src/valido2.lp"
+        "tests/valido_e2_expresiones.lp",
     };
     return files;
 }
@@ -48,7 +59,6 @@ static string dotOutputPath(int argc, char* argv[]) {
     for (int i = 2; i < argc; ++i) {
         if (string(argv[i]) == "--dot" && i + 1 < argc) {
             string next = argv[i + 1];
-            // Si el siguiente arg empieza con '--' no es un path.
             if (next.size() >= 2 && next.substr(0, 2) == "--") return "";
             return next;
         }
@@ -56,7 +66,6 @@ static string dotOutputPath(int argc, char* argv[]) {
     return "";
 }
 
-// Deriva el nombre por defecto del .dot a partir del archivo fuente:
 // "tests/foo.lp" -> "tests/foo.dot"
 static string defaultDotPath(const string& source) {
     size_t dot = source.find_last_of('.');
@@ -64,13 +73,11 @@ static string defaultDotPath(const string& source) {
     return source.substr(0, dot) + ".dot";
 }
 
-// Nucleo del flujo: lexer -> parser -> AST -> (opcional) consola/.dot.
-// Se usa tanto desde el modo CLI como desde el menu interactivo.
+// Nucleo del flujo: lexer -> parser -> AST -> semantico -> salidas opcionales.
 static int runAnalysis(const string& sourcePath,
-                       bool showTokens, bool showAst, bool genDot,
+                       bool showTokens, bool showAst, bool genDot, bool runSem,
                        const string& customDotPath) {
     // ---------- Fase opcional: imprimir lista de tokens ----------
-    // Lexer separado porque imprimir consume todos los tokens.
     if (showTokens) {
         Lexer lexerLex;
         if (!lexerLex.loadFile(sourcePath)) return 1;
@@ -102,39 +109,45 @@ static int runAnalysis(const string& sourcePath,
 
     cout << "\n===== ANALISIS SINTACTICO =====" << endl;
     Parser parser(lexer);
-    bool ok = parser.parse();
+    bool okParse = parser.parse();
 
-    // ---------- Fase opcional: imprimir AST en consola ----------
     if (showAst) {
         cout << "\n===== ARBOL SINTACTICO (AST) =====" << endl;
         printAST(parser.getAST(), cout);
     }
 
-    // ---------- Fase opcional: generar Graphviz (.dot) ----------
     if (genDot) {
         string outPath = customDotPath.empty() ? defaultDotPath(sourcePath)
                                                : customDotPath;
         writeDot(parser.getAST(), outPath);
         cout << "\n[AST] Grafo Graphviz generado en: " << outPath << endl;
-        cout << "      Visualizar con: dot -Tpng " << outPath
-             << " -o " << outPath.substr(0, outPath.find_last_of('.'))
-             << ".png" << endl;
     }
 
-    // Tabla de simbolos: evidencia heredada del lexer.
+    // ---------- [Fase 3 - Semantico] Analisis semantico ----------
+    // La tabla de simbolos del lexer se reutiliza y se amplia con los
+    // campos (tipo, ancho, offset, contexto, categoria).
+    bool okSem = true;
+    if (runSem) {
+        if (!okParse) {
+            cout << "\n[Semantico] Omitido: el programa no es sintacticamente valido." << endl;
+        } else {
+            SemanticAnalyzer sem(lexer.getSymbolTableMut());
+            okSem = sem.analyze(parser.getAST());
+        }
+    }
+
+    // Tabla de simbolos: evidencia final (ahora con campos semanticos).
     lexer.getSymbolTable().print();
 
-    return ok ? 0 : 1;
+    return (okParse && okSem) ? 0 : 1;
 }
 
-// Modo interactivo: muestra la lista de .lp validos, pide al usuario
-// elegir uno y corre analisis + AST + .dot sobre esa seleccion. Pensado
-// para la sustentacion: sin recordar rutas ni banderas.
+// Modo interactivo.
 static int runMenu() {
     const vector<string>& files = menuFiles();
 
     cout << "===== Compilador LP - Modo interactivo =====" << endl;
-    cout << "Selecciona un archivo .lp valido para analizar:" << endl;
+    cout << "Selecciona un archivo .lp para analizar:" << endl;
     for (size_t i = 0; i < files.size(); ++i) {
         cout << "  " << (i + 1) << ") " << files[i] << endl;
     }
@@ -158,26 +171,23 @@ static int runMenu() {
     const string& sourcePath = files[choice - 1];
     cout << "\n>>> Analizando: " << sourcePath << " <<<" << endl;
 
-    // En el menu generamos AST en consola y .dot por defecto: es la
-    // evidencia tipica que se pide para la sustentacion del Entregable 2.
     return runAnalysis(sourcePath,
                        /*showTokens*/ false,
                        /*showAst*/    true,
                        /*genDot*/     true,
+                       /*runSem*/     true,
                        /*customDot*/  "");
 }
 
 int main(int argc, char* argv[]) {
-    // Sin argumentos -> modo interactivo (eleccion de archivo por menu).
-    if (argc < 2) {
-        return runMenu();
-    }
+    if (argc < 2) return runMenu();
 
     string sourcePath = argv[1];
     bool showTokens = hasFlag(argc, argv, "--tokens");
     bool showAst    = !hasFlag(argc, argv, "--no-ast");
     bool genDot     = !hasFlag(argc, argv, "--no-dot");
+    bool runSem     = !hasFlag(argc, argv, "--no-sem");   // [Fase 3 - Semantico]
     string customDot = dotOutputPath(argc, argv);
 
-    return runAnalysis(sourcePath, showTokens, showAst, genDot, customDot);
+    return runAnalysis(sourcePath, showTokens, showAst, genDot, runSem, customDot);
 }

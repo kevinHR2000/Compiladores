@@ -63,7 +63,8 @@ private:
     void   parseParametros(Node* parent);
     Node*  parseBloque();
     void   parseListaVariables(Node* bloque);
-    void   parseListaId(std::vector<std::string>& ids);
+    // [Fase 3 - Semantico] parseListaId guarda tambien la linea de cada id.
+    void   parseListaId(std::vector<std::string>& ids, std::vector<int>& idLines);
     void   parseComandos(Node* bloque);
     Node*  parseComando();
     Node*  parseLectura();               // scanf
